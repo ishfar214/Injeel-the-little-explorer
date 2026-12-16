@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Injeel">
+<meta name="theme-color" content="#f3eee6">
+<title>Injeel, the Little Explorer</title>
+<style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{
+  --bg:#f3eee6; --card:#fbf8f3; --ink:#5f5a55; --muted:#a39d95;
+  --sage:#b9cbb3; --blue:#a9bccb;
+  --shadow:0 2px 12px rgba(95,90,85,.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; min-height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
+  display:flex; align-items:center; justify-content:center;
+  min-height:100vh; min-height:100dvh;
+  padding:clamp(16px,4vw,40px);
+  -webkit-user-select:none; user-select:none;
+}
+.screen{display:none; width:100%; max-width:720px; text-align:center}
+.screen.active{display:block}
+h1{font-weight:600; font-size:clamp(1.5rem,5vw,2.4rem); margin:0 0 8px; line-height:1.2}
+p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,3.5vw,1.15rem)}
+.menu{display:flex; gap:clamp(12px,3vw,20px); justify-content:center; flex-wrap:wrap}
+.tile{
+  width:clamp(130px,40vw,200px); min-height:clamp(140px,30vw,180px);
+  border:none; border-radius:30px; background:var(--card);
+  box-shadow:var(--shadow); cursor:pointer; padding:18px;
+  transition:transform .8s ease, box-shadow .8s ease; color:var(--ink);
+  font:inherit; font-size:clamp(1.05rem,3.5vw,1.25rem); font-weight:600;
+}
+.tile:active{transform:scale(.98)}
+.tile .big{font-size:clamp(48px,12vw,68px); display:block; margin-bottom:8px; filter:saturate(.55)}
+.tile.shapes{background:#e8efe4}
+.tile.animals{background:#e6edf2}
+.tile.counting{background:#f4e9dc}
+.tile.adventure{background:#f0ebe0}
+.stage{min-height:clamp(90px,18vw,130px); display:flex; align-items:center; justify-content:center; margin:8px 0 6px}
+.prompt{font-size:clamp(1.3rem,4.5vw,2rem); font-weight:600; margin:6px 0 clamp(16px,3vh,24px); min-height:2.2rem; line-height:1.3}
+.choices{display:flex; gap:clamp(12px,3vw,20px); justify-content:center; flex-wrap:wrap}
+.choice{
+  width:clamp(104px,28vw,170px); aspect-ratio:1;
+  border:none; border-radius:clamp(22px,5vw,30px); background:var(--card);
+  box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:box-shadow .8s ease, transform .8s ease; padding:0;
+}
+.choice.glow{box-shadow:0 0 0 7px var(--sage), var(--shadow); transform:scale(1.04)}
+.choice.nudge{animation:nudge .6s ease}
+@keyframes nudge{0%,100%{transform:none}30%{transform:translateX(-6px)}65%{transform:translateX(6px)}}
+.emoji{font-size:clamp(60px,17vw,110px); filter:saturate(.55) brightness(1.03); line-height:1}
+svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
+.dots{display:grid; grid-template-columns:repeat(3,clamp(22px,6vw,34px)); gap:clamp(8px,2vw,12px); justify-content:center}
+.dot{width:clamp(22px,6vw,34px); height:clamp(22px,6vw,34px); border-radius:50%; background:var(--blue)}
+.journey{display:flex; gap:clamp(6px,2vw,10px); justify-content:center; flex-wrap:wrap; margin-bottom:8px; min-height:44px}
+.step{width:clamp(36px,9vw,46px); height:clamp(36px,9vw,46px); border-radius:50%; background:var(--card); box-shadow:var(--shadow); display:flex; align-items:center; justify-content:center; font-size:clamp(16px,4vw,20px); filter:saturate(.6); transition:all .8s ease}
+.step.done{background:var(--sage); color:var(--ink); filter:none}
+.step.now{box-shadow:0 0 0 4px var(--blue)}
+.cheer{font-size:clamp(1.4rem,5vw,1.9rem); font-weight:600; min-height:2.2rem; margin-top:14px; color:#7d9176}
+.progress{color:var(--muted); font-size:clamp(.9rem,3vw,1rem); margin-top:18px; min-height:1.2em}
+.btn{
+  border:none; border-radius:999px; background:var(--sage); color:var(--ink);
+  min-height:48px; padding:12px 28px; font:inherit; font-size:clamp(1rem,3.5vw,1.1rem); font-weight:600; cursor:pointer; margin:6px;
+  box-shadow:var(--shadow);
+}
+.btn.ghost{background:var(--card)}
+.back{position:fixed; top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left))}
+.done-mark{font-size:clamp(56px,14vw,76px); filter:saturate(.55); margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <h1>Injeel, the Little Explorer</h1>
+  <p class="sub">Pick one, Injeel. Take your time.</p>
+  <div class="menu">
+    <button class="tile shapes" onclick="startGame('shapes')"><span class="big">◯</span>Shapes</button>
+    <button class="tile animals" onclick="startGame('animals')"><span class="big">🐰</span>Animals</button>
+    <button class="tile counting" onclick="startGame('counting')"><span class="big">•••</span>Counting</button>
+    <button class="tile adventure" onclick="startGame('adventure')"><span class="big">🧭</span>Adventure</button>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <button class="btn ghost back" onclick="goHome()">Home</button>
+  <div class="journey" id="journey"></div>
+  <div class="stage" id="stage"></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="choices" id="choices"></div>
+  <div class="cheer" id="cheer"></div>
+  <div class="progress" id="progress"></div>
+</section>
+
+<!-- DONE -->
+<section id="done" class="screen">
+  <div class="done-mark">🌙</div>
+  <h1>All done for now, Injeel!</h1>
+  <p class="sub">You were a brilliant explorer. Time for a cuddle.</p>
+  <button class="btn" onclick="startGame(mode)">Play again</button>
+  <button class="btn ghost" onclick="goHome()">Home</button>
+</section>
+
+<script>
+const NAME = "Injeel";
+const TOTAL = 6;
+const PRAISE = [
+  `Well done, ${NAME}!`,
+  `Yes ${NAME}, you found it!`,
+  `Amazing, ${NAME}!`,
+  `Clever ${NAME}!`,
+  `Bravo, ${NAME}!`,
+  `Good job, ${NAME}!`,
+  `Very good, ${NAME}!`
+];
+let mode = "shapes", count = 0, busy = false, current = null, audioCtx = null, voice = null;
+
+const SHAPE_COLORS = ["#c9a392", "#9db0c2", "#a6b898", "#d9bf8f", "#b5a6c4", "#8fb3a8", "#d9a79a", "#b7c08a", "#9fb8d0", "#c8b29a"];
+const PASTELS = ["#eef3ea", "#f3e9e5", "#e8eef5", "#f6f0de", "#eeeaf3", "#e6f1ef", "#f4ebe0"];
+const SHAPES = {
+  circle:   '<circle cx="50" cy="50" r="42"/>',
+  square:   '<rect x="10" y="10" width="80" height="80" rx="10"/>',
+  triangle: '<polygon points="50,8 94,90 6,90"/>',
+  star:     '<polygon points="50,6 62,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 38,38"/>'
+};
+const ANIMALS = [
+  {name:"dog", emoji:"🐶"}, {name:"cat", emoji:"🐱"}, {name:"cow", emoji:"🐮"},
+  {name:"fish", emoji:"🐟"}, {name:"frog", emoji:"🐸"}, {name:"rabbit", emoji:"🐰"},
+  {name:"chick", emoji:"🐥"}, {name:"elephant", emoji:"🐘"}
+];
+
+// ---------- Voice: choose the most natural English voice the device has ----------
+function pickVoice(){
+  try{
+    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    voice = vs.find(v => /enhanced|premium|natural/i.test(v.name))
+         || vs.find(v => /samantha|karen|serena|aria|jenny|libby|sonia|google uk english female|google us english/i.test(v.name))
+         || vs[0] || null;
+  }catch(e){ voice = null; }
+}
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
+
+function say(text){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice){ u.voice = voice; u.lang = voice.lang; } else { u.lang = "en-US"; }
+    u.rate = 0.82;     // a little slower sounds warmer
+    u.pitch = 1.0;     // natural pitch sounds less robotic than high pitch
+    u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+// ---------- Sound: soft claps and a little tune ----------
+function ctx(){
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function clap(startAt){
+  const c = ctx();
+  const len = Math.floor(c.sampleRate * 0.06);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1700; bp.Q.value = 0.9;
+  const g = c.createGain(); g.gain.value = 0.35;
+  src.connect(bp); bp.connect(g); g.connect(c.destination);
+  src.start(startAt);
+}
+function tune(startAt){
+  const c = ctx();
+  const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 880, 1046.5];
+  notes.forEach((f, i) => {
+    const t = startAt + 0.2 + i * 0.24;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.55);
+  });
+}
+function celebrate(){
+  try{
+    const c = ctx(), now = c.currentTime;
+    clap(now); clap(now + 0.12); clap(now + 0.24); clap(now + 0.34); clap(now + 0.5);
+    tune(now + 0.5);
+  }catch(e){}
+}
+
+// ---------- Adventure stages ----------
+const STAGES = [
+  {place:"Farm", icon:"🌾", type:"animals", pool:["cow","chick","dog","cat"]},
+  {place:"Pond", icon:"💧", type:"animals", pool:["fish","frog"]},
+  {place:"Sky", icon:"☁️", type:"shapes", pool:["circle","star"]},
+  {place:"Garden", icon:"🌷", type:"counting"},
+  {place:"Forest", icon:"🌲", type:"animals", pool:["rabbit","elephant"]},
+  {place:"Home", icon:"🏠", type:"shapes", pool:["square","triangle"]}
+];
+
+function pick3(arr, first){
+  const rest = arr.filter(x => x !== first).sort(() => Math.random() - 0.5).slice(0, 2);
+  return [first, ...rest].sort(() => Math.random() - 0.5);
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function buildAnimal(target){
+  return {
+    stage:`<span class="emoji">${target.emoji}</span>`,
+    label:`Where is the ${target.name}?`,
+    say:`${NAME}, where is the ${target.name}?`,
+    options: pick3(ANIMALS, target).map(a => ({html:`<span class="emoji">${a.emoji}</span>`, ok:a.name === target.name}))
+  };
+}
+function buildShape(t){
+  const color = pick(SHAPE_COLORS);
+  return {
+    stage:"",
+    label:`Find the ${t}, ${NAME}`,
+    say:`${NAME}, find the ${t}`,
+    options: pick3(Object.keys(SHAPES), t).map(k => ({html:`<svg class="shape" viewBox="0 0 100 100" fill="${color}">${SHAPES[k]}</svg>`, ok:k === t}))
+  };
+}
+function buildCount(){
+  const n = 1 + Math.floor(Math.random()*5);
+  const nums = [1,2,3,4,5].filter(x => x !== n).sort(() => Math.random() - 0.5).slice(0,2);
+  const options = [n, ...nums].sort(() => Math.random() - 0.5).map(x => ({
+    html:`<span style="font-size:clamp(48px,12vw,72px);font-weight:600;color:#6f7f8c">${x}</span>`, ok:x === n
+  }));
+  const dc = pick(SHAPE_COLORS);
+  const dots = Array.from({length:n}, () => `<span class="dot" style="background:${dc}"></span>`).join("");
+  return {stage:`<div class="dots">${dots}</div>`, label:"How many dots?", say:`${NAME}, how many dots can you see?`, options};
+}
+
+function buildAdventure(){
+  const st = STAGES[count];
+  let r;
+  if (st.type === "animals") r = buildAnimal(ANIMALS.find(a => a.name === pick(st.pool)));
+  else if (st.type === "shapes") r = buildShape(pick(st.pool));
+  else r = buildCount();
+  r.label = `${st.icon} ${st.place}: ${r.label}`;
+  return r;
+}
+
+function build(m){
+  if (m === "adventure") return buildAdventure();
+  if (m === "shapes") return buildShape(pick(Object.keys(SHAPES)));
+  if (m === "animals") return buildAnimal(pick(ANIMALS));
+  return buildCount();
+}
+
+function renderJourney(){
+  const el = document.getElementById("journey");
+  if (mode !== "adventure"){ el.innerHTML = ""; return; }
+  el.innerHTML = STAGES.map((s, i) => `<span class="step ${i < count ? "done" : i === count ? "now" : ""}">${i < count ? "✓" : s.icon}</span>`).join("");
+}
+
+// ---------- Screens and flow ----------
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+function goHome(){ showScreen("home"); try{speechSynthesis.cancel()}catch(e){} }
+function startGame(m){
+  mode = m; count = 0; showScreen("game"); nextRound();
+}
+
+function nextRound(){
+  busy = false;
+  document.getElementById("cheer").textContent = "";
+  if (count >= TOTAL){
+    showScreen("done"); say(`Well done, ${NAME}. Let's have a rest now.`); return;
+  }
+  current = build(mode);
+  renderJourney();
+  document.getElementById("stage").innerHTML = current.stage;
+  document.getElementById("prompt").textContent = current.label;
+  document.getElementById("progress").textContent = `${count} of ${TOTAL}`;
+  const box = document.getElementById("choices");
+  box.innerHTML = "";
+  current.options.forEach(o => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = o.html;
+    b.style.background = pick(PASTELS);
+    b.onclick = () => choose(b, o.ok);
+    box.appendChild(b);
+  });
+  setTimeout(() => say(current.say), 300);
+}
+
+function choose(btn, ok){
+  if (busy) return;
+  if (ok){
+    busy = true;
+    btn.classList.add("glow");
+    count++;
+    const line = pick(PRAISE);
+    document.getElementById("cheer").textContent = line;
+    document.getElementById("progress").textContent = `${count} of ${TOTAL}`;
+    celebrate();
+    setTimeout(() => say(line), 700);
+    setTimeout(nextRound, 2800);
+  } else {
+    btn.classList.remove("nudge"); void btn.offsetWidth; btn.classList.add("nudge");
+    say(`Try again, ${NAME}`);
+  }
+}
+</script>
+</body>
+</html>
