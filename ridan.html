@@ -42,6 +42,8 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 .tile.animals{background:#e6edf2}
 .tile.counting{background:#f4e9dc}
 .tile.adventure{background:#f0ebe0}
+.tile.numbers{background:#e9e8f2}
+.tile.letters{background:#e8f1ee}
 .stage{min-height:clamp(90px,18vw,130px); display:flex; align-items:center; justify-content:center; margin:8px 0 6px}
 .prompt{font-size:clamp(1.3rem,4.5vw,2rem); font-weight:600; margin:6px 0 clamp(16px,3vh,24px); min-height:2.2rem; line-height:1.3}
 .choices{display:flex; gap:clamp(12px,3vw,20px); justify-content:center; flex-wrap:wrap}
@@ -85,6 +87,8 @@ svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
     <button class="tile animals" onclick="startGame('animals')"><span class="big">🐰</span>Animals</button>
     <button class="tile counting" onclick="startGame('counting')"><span class="big">•••</span>Counting</button>
     <button class="tile adventure" onclick="startGame('adventure')"><span class="big">🧭</span>Adventure</button>
+    <button class="tile numbers" onclick="startGame('numbers')"><span class="big">7</span>Numbers</button>
+    <button class="tile letters" onclick="startGame('letters')"><span class="big">A</span>Letters</button>
   </div>
 </section>
 
@@ -243,6 +247,23 @@ function buildCount(){
   return {stage:`<div class="dots">${dots}</div>`, label:"How many dots?", say:`${NAME}, how many dots can you see?`, options};
 }
 
+const WORDS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"];
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+function buildNumber(){
+  const n = 1 + Math.floor(Math.random()*10);
+  const nums = [1,2,3,4,5,6,7,8,9,10];
+  const options = pick3(nums, n).map(x => ({
+    html:`<span style="font-size:clamp(56px,14vw,88px);font-weight:700;color:#6f7f8c">${x}</span>`, ok:x === n
+  }));
+  return {stage:"", label:`Find number ${n}`, say:`${NAME}, find number ${WORDS[n]}`, options};
+}
+function buildLetter(){
+  const t = pick(LETTERS);
+  const options = pick3(LETTERS, t).map(l => ({
+    html:`<span style="font-size:clamp(56px,14vw,88px);font-weight:700;color:#6f7f8c">${l}</span>`, ok:l === t
+  }));
+  return {stage:"", label:`Find the letter ${t}`, say:`${NAME}, find the letter ${t}`, options};
+}
 function buildAdventure(){
   const st = STAGES[count];
   let r;
@@ -255,6 +276,8 @@ function buildAdventure(){
 
 function build(m){
   if (m === "adventure") return buildAdventure();
+  if (m === "numbers") return buildNumber();
+  if (m === "letters") return buildLetter();
   if (m === "shapes") return buildShape(pick(Object.keys(SHAPES)));
   if (m === "animals") return buildAnimal(pick(ANIMALS));
   return buildCount();
