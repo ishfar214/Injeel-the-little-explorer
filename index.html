@@ -257,7 +257,7 @@ function buildNumber(){
   const options = pick3(nums, n).map(x => ({
     html:`<span style="font-size:clamp(56px,14vw,88px);font-weight:700;color:#6f7f8c">${x}</span>`, ok:x === n
   }));
-  return {stage:"", label:`Find number ${n}`, say:`${NAME}, find number ${WORDS[n]}`, options};
+  return {stage:"", label:`Find number ${WORDS[n]}`, say:`${NAME}, find number ${WORDS[n]}`, options};
 }
 function buildLetter(){
   const t = pick(LETTERS);
