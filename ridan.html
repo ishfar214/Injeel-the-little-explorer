@@ -15,7 +15,8 @@
   --shadow:0 2px 12px rgba(95,90,85,.08);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-html,body{margin:0; min-height:100%}
+html,body{margin:0; min-height:100%; overflow:hidden; overscroll-behavior:none}
+button,.choice,.tile{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
 body{
   background:var(--bg); color:var(--ink);
   font-family:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
@@ -345,6 +346,7 @@ function nextRound(){
   setTimeout(() => say(current.say), 300);
 }
 
+let wrongLock = false;
 function choose(btn, ok){
   if (busy) return;
   if (ok){
@@ -358,6 +360,8 @@ function choose(btn, ok){
     setTimeout(() => say(line), 700);
     setTimeout(nextRound, 2800);
   } else {
+    if (wrongLock) return;
+    wrongLock = true; setTimeout(() => wrongLock = false, 900);
     btn.classList.remove("nudge"); void btn.offsetWidth; btn.classList.add("nudge");
     say(`Try again, ${NAME}`);
   }
