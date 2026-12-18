@@ -57,6 +57,9 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 }
 .choice.glow{box-shadow:0 0 0 7px var(--sage), var(--shadow); transform:scale(1.04)}
 .choice.nudge{animation:nudge .6s ease}
+.choice.float{border-radius:50%; animation:float 5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.bl{font-size:clamp(56px,14vw,88px); font-weight:700; color:#6f7f8c}
 @keyframes nudge{0%,100%{transform:none}30%{transform:translateX(-6px)}65%{transform:translateX(6px)}}
 .emoji{font-size:clamp(60px,17vw,110px); filter:saturate(.55) brightness(1.03); line-height:1}
 svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
@@ -92,6 +95,7 @@ svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
     <button class="tile numbers" onclick="startGame('numbers')"><span class="big">7</span>Numbers</button>
     <button class="tile letters" onclick="startGame('letters')"><span class="big">A</span>Letters</button>
     <button class="tile words" onclick="startGame('words')"><span class="big">🍎</span>A for Apple</button>
+    <button class="tile balloons" onclick="startGame('balloons')"><span class="big">🎈</span>Balloons</button>
   </div>
 </section>
 
@@ -267,6 +271,18 @@ function buildLetter(){
   }));
   return {stage:"", label:`Find the letter ${t}`, say:`${NAME}, find the letter ${t}`, options};
 }
+// Balloons: pop the balloon with a letter or a number (gently floating)
+function buildBalloon(){
+  if (Math.random() < 0.5){
+    const t = pick(LETTERS);
+    const options = pick3(LETTERS, t).map(l => ({html:`<span class="bl">${l}</span>`, ok:l === t}));
+    return {stage:"", label:`Pop the balloon with the letter ${t}`, say:`${NAME}, pop the balloon with the letter ${t}`, options};
+  }
+  const n = 1 + Math.floor(Math.random()*10);
+  const others = [1,2,3,4,5,6,7,8,9,10].filter(x => x !== n).sort(() => Math.random() - 0.5).slice(0, 2);
+  const options = [n, ...others].sort(() => Math.random() - 0.5).map(x => ({html:`<span class="bl">${x}</span>`, ok:x === n}));
+  return {stage:"", label:`Pop number ${WORDS[n]}`, say:`${NAME}, pop number ${WORDS[n]}`, options};
+}
 // Picture words: a letter, and the picture whose name starts with it
 const PICS = [
   {l:"A", w:"apple", e:"🍎"}, {l:"B", w:"ball", e:"🏀"}, {l:"C", w:"cat", e:"🐱"},
@@ -302,6 +318,7 @@ function build(m){
   if (m === "numbers") return buildNumber();
   if (m === "letters") return buildLetter();
   if (m === "words") return buildWord();
+  if (m === "balloons") return buildBalloon();
   if (m === "shapes") return buildShape(pick(Object.keys(SHAPES)));
   if (m === "animals") return buildAnimal(pick(ANIMALS));
   return buildCount();
@@ -337,7 +354,8 @@ function nextRound(){
   box.innerHTML = "";
   current.options.forEach(o => {
     const b = document.createElement("button");
-    b.className = "choice";
+    b.className = "choice" + (mode === "balloons" ? " float" : "");
+    if (mode === "balloons") b.style.animationDelay = `${-Math.random()*5}s`;
     b.innerHTML = o.html;
     b.style.background = pick(PASTELS);
     b.onclick = () => choose(b, o.ok);
