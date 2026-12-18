@@ -59,6 +59,8 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 .choice.nudge{animation:nudge .6s ease}
 .choice.float{border-radius:50%; animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.choice.pop{animation:pop .4s ease-out forwards; pointer-events:none}
+@keyframes pop{0%{transform:scale(1); opacity:1} 35%{transform:scale(1.22); opacity:1} 100%{transform:scale(.2); opacity:0}}
 .bl{font-size:clamp(56px,14vw,88px); font-weight:700; color:#6f7f8c}
 .sky{position:relative; width:100%; max-width:720px; height:min(60vh,520px); margin:0 auto}
 .choice.star{position:absolute; top:-22%; width:clamp(96px,24vw,140px); border-radius:50%; animation:fall 12s linear forwards}
@@ -401,7 +403,7 @@ function choose(btn, ok){
   if (busy) return;
   if (ok){
     busy = true;
-    btn.classList.add("glow");
+    btn.classList.add(mode === "balloons" ? "pop" : "glow");
     count++;
     const line = pick(PRAISE);
     document.getElementById("cheer").textContent = line;
