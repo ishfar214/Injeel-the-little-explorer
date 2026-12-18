@@ -59,8 +59,8 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 .choice.nudge{animation:nudge .6s ease}
 .choice.float{border-radius:50%; animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-.choice.pop{animation:pop .4s ease-out forwards; pointer-events:none}
-@keyframes pop{0%{transform:scale(1); opacity:1} 35%{transform:scale(1.22); opacity:1} 100%{transform:scale(.2); opacity:0}}
+.shard{position:fixed; width:12px; height:12px; border-radius:50%; pointer-events:none; z-index:50; animation:shard .6s ease-out forwards}
+@keyframes shard{from{transform:translate(0,0) scale(1); opacity:1} to{transform:translate(var(--dx),var(--dy)) scale(.3); opacity:0}}
 .bl{font-size:clamp(56px,14vw,88px); font-weight:700; color:#6f7f8c}
 .sky{position:relative; width:100%; max-width:720px; height:min(60vh,520px); margin:0 auto}
 .choice.star{position:absolute; top:-22%; width:clamp(96px,24vw,140px); border-radius:50%; animation:fall 12s linear forwards}
@@ -399,11 +399,28 @@ function nextRound(){
 }
 
 let wrongLock = false, starTimer = null;
+// A balloon bursts: small coloured bits fly out from where it was touched
+function popBurst(btn){
+  const r = btn.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  for (let i = 0; i < 12; i++){
+    const d = document.createElement("span");
+    d.className = "shard";
+    const a = (i / 12) * Math.PI * 2, dist = 70 + Math.random() * 50;
+    d.style.left = (cx - 6) + "px"; d.style.top = (cy - 6) + "px";
+    d.style.background = pick(PASTELS);
+    d.style.setProperty("--dx", Math.cos(a) * dist + "px");
+    d.style.setProperty("--dy", Math.sin(a) * dist + "px");
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 700);
+  }
+}
 function choose(btn, ok){
   if (busy) return;
   if (ok){
     busy = true;
-    btn.classList.add(mode === "balloons" ? "pop" : "glow");
+    if (mode === "balloons"){ popBurst(btn); btn.style.visibility = "hidden"; }
+    else btn.classList.add("glow");
     count++;
     const line = pick(PRAISE);
     document.getElementById("cheer").textContent = line;
