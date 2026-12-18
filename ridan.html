@@ -60,6 +60,9 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 .choice.float{border-radius:50%; animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
 .bl{font-size:clamp(56px,14vw,88px); font-weight:700; color:#6f7f8c}
+.sky{position:relative; width:100%; max-width:720px; height:min(60vh,520px); margin:0 auto}
+.choice.star{position:absolute; top:-22%; width:clamp(96px,24vw,140px); border-radius:50%; animation:fall 12s linear forwards}
+@keyframes fall{from{top:-22%; opacity:1} to{top:100%; opacity:0}}
 @keyframes nudge{0%,100%{transform:none}30%{transform:translateX(-6px)}65%{transform:translateX(6px)}}
 .emoji{font-size:clamp(60px,17vw,110px); filter:saturate(.55) brightness(1.03); line-height:1}
 svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
@@ -98,6 +101,7 @@ svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
     <button class="tile balloons" onclick="startGame('balloons')"><span class="big">🎈</span>Balloons</button>
     <button class="tile monster" onclick="startGame('monster')"><span class="big">🐸</span>Feed the Monster</button>
     <button class="tile train" onclick="startGame('train')"><span class="big">🚂</span>Train</button>
+    <button class="tile stars" onclick="startGame('stars')"><span class="big">⭐</span>Catch the Stars</button>
   </div>
 </section>
 
@@ -289,6 +293,8 @@ function buildPick(cfg){
 }
 
 // Animal train: a train needs the picture that starts with the letter shown
+function buildStars(){ return buildPick({stage:"", letterVerb:"Catch the star with", numVerb:"Catch"}); }
+
 function buildTrain(){
   const t = pick(PICS);
   const others = PICS.filter(p => p.l !== t.l).sort(() => Math.random() - 0.5).slice(0, 2);
@@ -333,6 +339,7 @@ function build(m){
   if (m === "balloons") return buildBalloon();
   if (m === "monster") return buildMonster();
   if (m === "train") return buildTrain();
+  if (m === "stars") return buildStars();
   if (m === "shapes") return buildShape(pick(Object.keys(SHAPES)));
   if (m === "animals") return buildAnimal(pick(ANIMALS));
   return buildCount();
@@ -366,20 +373,30 @@ function nextRound(){
   document.getElementById("progress").textContent = `${count} of ${TOTAL}`;
   const box = document.getElementById("choices");
   box.innerHTML = "";
+  box.classList.toggle("sky", mode === "stars");
+  clearTimeout(starTimer);
+  const lanes = [8, 38, 68].sort(() => Math.random() - 0.5);
   current.options.forEach(o => {
     const b = document.createElement("button");
     const floaty = mode === "balloons" || mode === "monster";
     b.className = "choice" + (floaty ? " float" : "");
     if (floaty) b.style.animationDelay = `${-Math.random()*5}s`;
+    if (mode === "stars"){
+      b.classList.add("star");
+      b.style.left = `${lanes[box.children.length] || 38}%`;
+      b.style.animationDelay = `${Math.random()*2}s`;
+      b.style.animationDuration = `${11 + Math.random()*2}s`;
+    }
     b.innerHTML = o.html;
     b.style.background = pick(PASTELS);
     b.onclick = () => choose(b, o.ok);
     box.appendChild(b);
   });
+  if (mode === "stars") starTimer = setTimeout(() => { if (!busy) nextRound(); }, 15000);
   setTimeout(() => say(current.say), 300);
 }
 
-let wrongLock = false;
+let wrongLock = false, starTimer = null;
 function choose(btn, ok){
   if (busy) return;
   if (ok){
