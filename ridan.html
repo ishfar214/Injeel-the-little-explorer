@@ -59,8 +59,15 @@ p.sub{color:var(--muted); margin:0 0 clamp(18px,4vh,32px); font-size:clamp(1rem,
 .choice.nudge{animation:nudge .6s ease}
 .choice.float{border-radius:50%; animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-.shard{position:fixed; width:12px; height:12px; border-radius:50%; pointer-events:none; z-index:50; animation:shard .6s ease-out forwards}
-@keyframes shard{from{transform:translate(0,0) scale(1); opacity:1} to{transform:translate(var(--dx),var(--dy)) scale(.3); opacity:0}}
+.shard{position:fixed; width:16px; height:16px; border-radius:50%; pointer-events:none; z-index:50; animation:shard .7s ease-out forwards}
+@keyframes shard{from{transform:translate(0,0) scale(1); opacity:1} to{transform:translate(var(--dx),var(--dy)) scale(.2); opacity:0}}
+.confetti{position:fixed; top:-6vh; width:10px; height:16px; border-radius:2px; pointer-events:none; z-index:60; animation:confFall linear forwards}
+@keyframes confFall{to{transform:translate(var(--sway),105vh) rotate(var(--spin))}}
+.wellDone{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:55; overflow:hidden; animation:wdFade 2.8s ease forwards}
+.wellDone .bg{position:absolute; inset:-10%; display:flex; flex-direction:column; justify-content:space-around; align-items:center; opacity:.14; font-weight:800; font-size:clamp(28px,8vw,56px); color:#7d9176; white-space:nowrap; transform:rotate(-12deg)}
+.wellDone .msg{position:relative; font-size:clamp(2rem,9vw,3.4rem); font-weight:800; color:#5f5a55; background:rgba(251,248,243,.94); padding:.3em .6em; border-radius:24px; box-shadow:var(--shadow); animation:wdPop .6s ease-out}
+@keyframes wdPop{from{transform:scale(.6); opacity:0} to{transform:scale(1); opacity:1}}
+@keyframes wdFade{0%,75%{opacity:1} 100%{opacity:0}}
 .bl{font-size:clamp(56px,14vw,88px); font-weight:700; color:#6f7f8c}
 .sky{position:relative; width:100%; max-width:720px; height:min(60vh,520px); margin:0 auto}
 .choice.star{position:absolute; top:-22%; width:clamp(96px,24vw,140px); border-radius:50%; animation:fall 12s linear forwards}
@@ -399,22 +406,58 @@ function nextRound(){
 }
 
 let wrongLock = false, starTimer = null;
-// A balloon bursts: small coloured bits fly out from where it was touched
+// A balloon bursts: a soft pop, coloured bits fly out, confetti falls, and "Well done" shows
+function popSound(){
+  try{
+    const c = ctx(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = "sine";
+    o.frequency.setValueAtTime(340, t);
+    o.frequency.exponentialRampToValueAtTime(120, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.25);
+  }catch(e){}
+}
 function popBurst(btn){
+  popSound();
   const r = btn.getBoundingClientRect();
   const cx = r.left + r.width/2, cy = r.top + r.height/2;
-  for (let i = 0; i < 12; i++){
+  const colour = btn.style.background || pick(PASTELS);
+  for (let i = 0; i < 16; i++){
     const d = document.createElement("span");
     d.className = "shard";
-    const a = (i / 12) * Math.PI * 2, dist = 70 + Math.random() * 50;
-    d.style.left = (cx - 6) + "px"; d.style.top = (cy - 6) + "px";
-    d.style.background = pick(PASTELS);
+    const a = (i / 16) * Math.PI * 2, dist = 90 + Math.random() * 70;
+    d.style.left = (cx - 8) + "px"; d.style.top = (cy - 8) + "px";
+    d.style.background = colour;
     d.style.setProperty("--dx", Math.cos(a) * dist + "px");
     d.style.setProperty("--dy", Math.sin(a) * dist + "px");
     document.body.appendChild(d);
-    setTimeout(() => d.remove(), 700);
+    setTimeout(() => d.remove(), 800);
   }
+  // confetti from the top, across the whole screen
+  const cols = ["#a9bccb","#b9cbb3","#f2c9b0","#e9d8a6","#d7c4e0","#f3b6b6","#c9dfe6"];
+  for (let i = 0; i < 80; i++){
+    const p = document.createElement("span");
+    p.className = "confetti";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = cols[i % cols.length];
+    p.style.setProperty("--sway", (Math.random() * 16 - 8) + "vw");
+    p.style.setProperty("--spin", (Math.random() * 720 - 360) + "deg");
+    p.style.animationDuration = (2.6 + Math.random() * 1.8) + "s";
+    p.style.animationDelay = (Math.random() * 0.4) + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 5200);
+  }
+  // "Well done" message, with the same words faint in the background
+  const w = document.createElement("div");
+  w.className = "wellDone";
+  const rows = Array.from({length: 7}, () => `<div>${`Well done, ${NAME}! `.repeat(3)}</div>`).join("");
+  w.innerHTML = `<div class="bg">${rows}</div><div class="msg">Well done, ${NAME}!</div>`;
+  document.body.appendChild(w);
+  setTimeout(() => w.remove(), 2800);
 }
+
 function choose(btn, ok){
   if (busy) return;
   if (ok){
