@@ -96,6 +96,8 @@ svg.shape{width:clamp(70px,20vw,120px); height:clamp(70px,20vw,120px)}
     <button class="tile letters" onclick="startGame('letters')"><span class="big">A</span>Letters</button>
     <button class="tile words" onclick="startGame('words')"><span class="big">🍎</span>A for Apple</button>
     <button class="tile balloons" onclick="startGame('balloons')"><span class="big">🎈</span>Balloons</button>
+    <button class="tile monster" onclick="startGame('monster')"><span class="big">🐸</span>Feed the Monster</button>
+    <button class="tile train" onclick="startGame('train')"><span class="big">🚂</span>Train</button>
   </div>
 </section>
 
@@ -272,16 +274,26 @@ function buildLetter(){
   return {stage:"", label:`Find the letter ${t}`, say:`${NAME}, find the letter ${t}`, options};
 }
 // Balloons: pop the balloon with a letter or a number (gently floating)
-function buildBalloon(){
+function buildBalloon(){ return buildPick({stage:"", letterVerb:"Pop the balloon with", numVerb:"Pop"}); }
+function buildMonster(){ return buildPick({stage:`<span class="emoji">🐸</span>`, letterVerb:"Feed the monster", numVerb:"Feed the monster"}); }
+function buildPick(cfg){
   if (Math.random() < 0.5){
     const t = pick(LETTERS);
     const options = pick3(LETTERS, t).map(l => ({html:`<span class="bl">${l}</span>`, ok:l === t}));
-    return {stage:"", label:`Pop the balloon with the letter ${t}`, say:`${NAME}, pop the balloon with the letter ${t}`, options};
+    return {stage:cfg.stage, label:`${cfg.letterVerb} the letter ${t}`, say:`${NAME}, ${cfg.letterVerb.toLowerCase()} the letter ${t}`, options};
   }
   const n = 1 + Math.floor(Math.random()*10);
   const others = [1,2,3,4,5,6,7,8,9,10].filter(x => x !== n).sort(() => Math.random() - 0.5).slice(0, 2);
   const options = [n, ...others].sort(() => Math.random() - 0.5).map(x => ({html:`<span class="bl">${x}</span>`, ok:x === n}));
-  return {stage:"", label:`Pop number ${WORDS[n]}`, say:`${NAME}, pop number ${WORDS[n]}`, options};
+  return {stage:cfg.stage, label:`${cfg.numVerb} number ${WORDS[n]}`, say:`${NAME}, ${cfg.numVerb.toLowerCase()} number ${WORDS[n]}`, options};
+}
+
+// Animal train: a train needs the picture that starts with the letter shown
+function buildTrain(){
+  const t = pick(PICS);
+  const others = PICS.filter(p => p.l !== t.l).sort(() => Math.random() - 0.5).slice(0, 2);
+  const options = [t, ...others].sort(() => Math.random() - 0.5).map(p => ({html:`<span class="emoji">${p.e}</span>`, ok:p.l === t.l}));
+  return {stage:`<span class="emoji">🚂</span>`, label:`Which picture starts with ${t.l}?`, say:`${NAME}, the train needs a picture that starts with ${t.l}`, options};
 }
 // Picture words: a letter, and the picture whose name starts with it
 const PICS = [
@@ -319,6 +331,8 @@ function build(m){
   if (m === "letters") return buildLetter();
   if (m === "words") return buildWord();
   if (m === "balloons") return buildBalloon();
+  if (m === "monster") return buildMonster();
+  if (m === "train") return buildTrain();
   if (m === "shapes") return buildShape(pick(Object.keys(SHAPES)));
   if (m === "animals") return buildAnimal(pick(ANIMALS));
   return buildCount();
@@ -354,8 +368,9 @@ function nextRound(){
   box.innerHTML = "";
   current.options.forEach(o => {
     const b = document.createElement("button");
-    b.className = "choice" + (mode === "balloons" ? " float" : "");
-    if (mode === "balloons") b.style.animationDelay = `${-Math.random()*5}s`;
+    const floaty = mode === "balloons" || mode === "monster";
+    b.className = "choice" + (floaty ? " float" : "");
+    if (floaty) b.style.animationDelay = `${-Math.random()*5}s`;
     b.innerHTML = o.html;
     b.style.background = pick(PASTELS);
     b.onclick = () => choose(b, o.ok);
